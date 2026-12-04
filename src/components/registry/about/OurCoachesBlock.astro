@@ -605,6 +605,7 @@ const posOf = (i: number) => {
 
 
 <script>
+  function initCoachCarousels() {
   document.querySelectorAll<HTMLElement>("[data-coach-carousel]").forEach((carousel) => {
     if (carousel.dataset.initialized === "true") return;
     carousel.dataset.initialized = "true";
@@ -684,8 +685,12 @@ const posOf = (i: number) => {
       pointerDown = false;
     });
 
-    update();
+        update();
   });
+}
+
+document.addEventListener("astro:page-load", initCoachCarousels);
+initCoachCarousels();
 
   /* ---------- Training section: reveal on scroll ---------- */
   const trainingSection = document.querySelector<HTMLElement>("#how-our-training-works");

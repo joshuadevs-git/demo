@@ -490,32 +490,42 @@ const agents = [
   const SEE_MORE = "See more";
   const SEE_LESS = "See less";
 
-  const root = document.querySelector<HTMLElement>("#video-testimonials");
-  const carousel = root?.querySelector<HTMLElement>("[data-vt-carousel]");
+  function initTestimonials() {
+    const root = document.querySelector<HTMLElement>("#video-testimonials");
+    if (!root) return;
 
-  if (root && carousel) {
-    const viewport = carousel.querySelector<HTMLElement>("[data-vt-viewport]")!;
-    const track = carousel.querySelector<HTMLElement>("[data-vt-track]")!;
+    const carousel = root.querySelector<HTMLElement>("[data-vt-carousel]");
+    if (!carousel || carousel.dataset.initialized === "true") return;
+
+    const viewport = carousel.querySelector<HTMLElement>("[data-vt-viewport]");
+    const track = carousel.querySelector<HTMLElement>("[data-vt-track]");
     const prevButton = carousel.querySelector<HTMLButtonElement>("[data-vt-prev]");
     const nextButton = carousel.querySelector<HTMLButtonElement>("[data-vt-next]");
     const dotsWrap = carousel.querySelector<HTMLElement>("[data-vt-dots]");
 
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!viewport || !track) return;
 
-    /* ---------- Looping: a second copy of the cards follows the first ---------- */
     const originals = Array.from(track.children) as HTMLElement[];
     const total = originals.length;
-    originals.forEach((card, i) => (card.dataset.orig = String(i)));
-    originals.forEach((card) => track.appendChild(card.cloneNode(true)));
+    if (total === 0) return;
 
-    /* ---------- See more / See less ---------- */
+    carousel.dataset.initialized = "true";
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    // Looping: duplicate the original cards once.
+    originals.forEach((card, i) => {
+      card.dataset.orig = String(i);
+      track.appendChild(card.cloneNode(true));
+    });
+
     const descs = Array.from(track.querySelectorAll<HTMLElement>("[data-vt-desc]"));
 
-    // Show the button only when the text is actually cut off
     const measure = () => {
       descs.forEach((desc) => {
         const button = desc.parentElement?.querySelector<HTMLButtonElement>("[data-vt-more]");
         if (!button) return;
+
         const open = desc.classList.contains("is-open");
         button.hidden = !(open || desc.scrollHeight > desc.clientHeight + 1);
       });
@@ -523,8 +533,10 @@ const agents = [
 
     const collapse = (desc: HTMLElement) => {
       const button = desc.parentElement?.querySelector<HTMLButtonElement>("[data-vt-more]");
+
       desc.classList.remove("is-open");
       desc.scrollTop = 0;
+
       if (button) {
         button.textContent = SEE_MORE;
         button.setAttribute("aria-expanded", "false");
@@ -537,13 +549,13 @@ const agents = [
         if (!desc) return;
 
         const open = desc.classList.toggle("is-open");
+
         button.textContent = open ? SEE_LESS : SEE_MORE;
         button.setAttribute("aria-expanded", String(open));
 
         if (open) {
           desc.scrollTop = 0;
-          // Gently scroll the page so the opened text and its button are fully visible.
-          // The page stays where it is, nothing is navigated away from.
+
           requestAnimationFrame(() => {
             button.scrollIntoView({
               behavior: reduceMotion.matches ? "auto" : "smooth",
@@ -559,17 +571,19 @@ const agents = [
     document.fonts?.ready.then(measure);
     measure();
 
-    /* ---------- Carousel ---------- */
     const wideMq = window.matchMedia("(min-width: 1100px)");
     const mediumMq = window.matchMedia("(min-width: 640px)");
-    // Must match the CSS breakpoints on .vt-track
+
     const perView = () => (wideMq.matches ? 4 : mediumMq.matches ? 2 : 1);
 
     let dots: HTMLButtonElement[] = [];
     let busy = false;
 
     const cardsNow = () => Array.from(track.children) as HTMLElement[];
-    const firstOrig = () => Number((track.firstElementChild as HTMLElement).dataset.orig);
+
+    const firstOrig = () =>
+      Number((track.firstElementChild as HTMLElement).dataset.orig);
+
     const stepPx = () => {
       const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
       return (track.firstElementChild as HTMLElement).offsetWidth + gap;
@@ -580,16 +594,20 @@ const agents = [
       track.style.transform = `translate3d(${px}px, 0, 0)`;
     };
 
-    // Cards outside the view can't be tabbed to or read by screen readers
     const sync = () => {
       const view = perView();
+
       cardsNow().forEach((card, i) => {
         const visible = i < view;
         card.toggleAttribute("inert", !visible);
         card.setAttribute("aria-hidden", visible ? "false" : "true");
       });
+
       const first = firstOrig();
-      dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === first)));
+
+      dots.forEach((dot, i) => {
+        dot.setAttribute("aria-current", String(i === first));
+      });
     };
 
     const afterSlide = (done: () => void) => {
@@ -597,44 +615,63 @@ const agents = [
         done();
         return;
       }
+
       let finished = false;
+
       const run = () => {
         if (finished) return;
         finished = true;
         track.removeEventListener("transitionend", onEnd);
         done();
       };
+
       const onEnd = (e: TransitionEvent) => {
         if (e.target === track && e.propertyName === "transform") run();
       };
+
       track.addEventListener("transitionend", onEnd);
-      setTimeout(run, 800); // safety net
+      window.setTimeout(run, 800);
     };
 
-    // n > 0 slides forward by n cards, n < 0 slides back
     const move = (n: number) => {
       if (busy || n === 0) return;
-      // Close any opened descriptions before sliding
-      descs.forEach((d) => d.classList.contains("is-open") && collapse(d));
+
+      descs.forEach((desc) => {
+        if (desc.classList.contains("is-open")) collapse(desc);
+      });
+
       measure();
       busy = true;
+
       const step = stepPx();
 
       if (n > 0) {
         void track.offsetWidth;
         setX(-n * step, true);
+
         afterSlide(() => {
-          for (let k = 0; k < n; k++) track.appendChild(track.firstElementChild as HTMLElement);
+          for (let k = 0; k < n; k++) {
+            track.appendChild(track.firstElementChild as HTMLElement);
+          }
+
           setX(0, false);
           sync();
           busy = false;
         });
       } else {
         const m = -n;
-        for (let k = 0; k < m; k++) track.insertBefore(track.lastElementChild as HTMLElement, track.firstElementChild);
+
+        for (let k = 0; k < m; k++) {
+          track.insertBefore(
+            track.lastElementChild as HTMLElement,
+            track.firstElementChild
+          );
+        }
+
         setX(-m * step, false);
         void track.offsetWidth;
         setX(0, true);
+
         afterSlide(() => {
           sync();
           busy = false;
@@ -645,19 +682,25 @@ const agents = [
     const goToOriginal = (target: number) => {
       const forward = (target - firstOrig() + total) % total;
       if (forward === 0) return;
+
       move(forward <= total / 2 ? forward : -(total - forward));
     };
 
     const buildDots = () => {
       if (!dotsWrap) return;
+
       dotsWrap.innerHTML = "";
       dots = [];
+
       for (let i = 0; i < total; i++) {
         const dot = document.createElement("button");
+
         dot.type = "button";
         dot.className = "vt-dot";
         dot.setAttribute("aria-label", `Go to story ${i + 1}`);
+
         dot.addEventListener("click", () => goToOriginal(i));
+
         dotsWrap.appendChild(dot);
         dots.push(dot);
       }
@@ -666,34 +709,43 @@ const agents = [
     prevButton?.addEventListener("click", () => move(-1));
     nextButton?.addEventListener("click", () => move(1));
 
-    // Arrow keys
     carousel.addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft") move(-1);
       if (e.key === "ArrowRight") move(1);
     });
 
-    // Swipe on touch screens and with a mouse drag
     let startX = 0;
     let tracking = false;
     let swiped = false;
 
     viewport.addEventListener("pointerdown", (e) => {
-      // Don't treat scrolling inside an opened description as a swipe
       if ((e.target as HTMLElement).closest(".vt-desc.is-open, .vt-more")) return;
+
       tracking = true;
       swiped = false;
       startX = e.clientX;
     });
+
     viewport.addEventListener("pointerup", (e) => {
       if (!tracking) return;
+
       tracking = false;
+
       const diff = e.clientX - startX;
       if (Math.abs(diff) < 50) return;
+
       swiped = true;
       move(diff < 0 ? 1 : -1);
-      setTimeout(() => (swiped = false), 0);
+
+      window.setTimeout(() => {
+        swiped = false;
+      }, 0);
     });
-    viewport.addEventListener("pointercancel", () => (tracking = false));
+
+    viewport.addEventListener("pointercancel", () => {
+      tracking = false;
+    });
+
     viewport.addEventListener(
       "click",
       (e) => {
@@ -715,4 +767,7 @@ const agents = [
     setX(0, false);
     sync();
   }
+
+  document.addEventListener("astro:page-load", initTestimonials);
+  initTestimonials();
 </script>

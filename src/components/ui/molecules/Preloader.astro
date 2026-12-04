@@ -167,26 +167,26 @@
   }
 
   #casebridge-preloader .cb-loader-c1 {
-    animation: cb-loader-rota 2.2s linear infinite;
-    border-color: orange;
-  }
+  animation: cb-loader-rota 2.2s linear infinite;
+  border-color: #e58a32;
+}
 
-  #casebridge-preloader .cb-loader-c2 {
-    animation: cb-loader-rota 3s linear infinite;
-    border-color: red;
-  }
+#casebridge-preloader .cb-loader-c2 {
+  animation: cb-loader-rota 3s linear infinite;
+  border-color: #17233d;
+}
 
-  #casebridge-preloader .cb-loader-c3 {
-    animation: cb-loader-rota 2s linear infinite;
-    border-color: #fff;
-    opacity: 0.5;
-  }
+#casebridge-preloader .cb-loader-c3 {
+  animation: cb-loader-rota 2s linear infinite;
+  border-color: #dce3ee;
+  opacity: 0.8;
+}
 
-  #casebridge-preloader .cb-loader-c4 {
-    animation: cb-loader-rota 1s linear infinite;
-    border-color: white;
-    opacity: 0.8;
-  }
+#casebridge-preloader .cb-loader-c4 {
+  animation: cb-loader-rota 1s linear infinite;
+  border-color: #aab4c5;
+  opacity: 0.8;
+}
 
   @keyframes cb-loader-rota {
     100% {
@@ -313,7 +313,6 @@
     ring.style.strokeDashoffset = String(CIRC);
 
     var MIN_DURATION = 900; // avoids a distracting flash on fast loads
-    var MAX_WAIT = 30000; // last-resort only; normally the site opens ONLY after loading reaches 100%
     var HOLD = 350; // pause at 100% before revealing
 
     var stages = [
@@ -464,12 +463,6 @@
       render(shown);
 
       if (shown >= 100 && windowLoaded && fontsReady) {
-        finish();
-        return;
-      }
-
-      // Last-resort fallback for a stalled connection (30s+).
-      if (elapsed >= MAX_WAIT) {
         finish();
         return;
       }

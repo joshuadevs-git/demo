@@ -530,12 +530,19 @@ const agents = [
         video.controls = true;
         video.autoplay = true;
         video.playsInline = true;
-        video.preload = "auto";
+        video.preload = "metadata";
+        video.load();
         video.addEventListener("ended", () => stop(card));
         // Shows a clear message if the file path is wrong or the file can't be read
-        video.addEventListener("error", () =>
-          showMessage(slot, `We couldn't load this video. Check that the file exists at ${mp4}`)
-        );
+        video.addEventListener("error", () => {
+  console.error("Testimonial video error:", {
+    src: video.currentSrc || mp4,
+    code: video.error?.code,
+    message: video.error?.message,
+  });
+
+  showMessage(slot, "Unable to play this video. Please try again.");
+});
         media = video;
       }
 
