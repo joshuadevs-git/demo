@@ -16,13 +16,14 @@ export const BUILD_SCOPE = {
   // Prefix works: '/pl' keeps '/pl/', '/pl/cookies/' etc.
   // 404 is always kept regardless of this list.
   pages: [
-    '/',
-    '/pl',
-    '/about',
-    '/success-stories',
-    '/cookies',
-    '/polityka-prywatnosci',
-  ],
+  '/',
+  '/pl',
+  '/about',
+  '/success-stories',
+  '/cookies',
+  '/polityka-prywatnosci',
+  '/contact',
+],
 
   // Denylist — always removed from dist/ (dev-only, prototypes, demo).
   // Entry matches by first path segment. Dev and QA stay out of production build.

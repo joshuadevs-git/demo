@@ -25,7 +25,7 @@ import { formatInternalLink } from "@utils/url";
 	</nav>
 
 	<div class="relative z-[1010] flex items-center gap-3 lg:gap-4 lg:absolute lg:right-[var(--spacing-container-px)] lg:top-1/2 lg:-translate-y-1/2">
-		<a href={formatInternalLink(headerData.cta.href)} class="ui-button ui-button-primary ui-nav-cta hidden sm:flex">
+		<a href={formatInternalLink(headerData.cta.href)} target="_blank" rel="noopener noreferrer" class="ui-button ui-button-primary ui-nav-cta hidden sm:flex">
 			<span class="ui-button-text-wrap">
 				<span class="ui-button-text-default">{headerData.cta.label}</span>
 				<span class="ui-button-text-hover">{headerData.cta.hoverLabel}</span>
